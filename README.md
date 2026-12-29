@@ -38,3 +38,7 @@ Lamplight was inspired by [**Vinyl for Mac**](https://www.vinylformac.com/) by S
 Lamplight is a separate, unofficial project. It isn't affiliated with Vinyl for Mac or Spotify.
 
 Lyrics come from [LRCLIB](https://lrclib.net).
+
+## Licence
+
+[MIT](LICENSE). You can use, change and share Lamplight, as long as you keep the copyright notice.
