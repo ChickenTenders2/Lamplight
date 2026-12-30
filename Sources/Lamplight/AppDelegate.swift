@@ -50,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         return item
     }()
     private var window: StageWindow?
+    private var sentinel: NSWindow?
     private var view: SCNView?
     private var host: StageHost?
     private var mouseMonitor: Any?
@@ -157,6 +158,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         view?.delegate = nil
         window?.delegate = nil
         window?.orderOut(nil)
+        sentinel?.delegate = nil
+        sentinel?.orderOut(nil)
+        sentinel = nil
 
         let wallpaper = mode == .wallpaper
         NSApp.setActivationPolicy(wallpaper ? .accessory : .regular)
@@ -201,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         applyQuality()
         window = w
         setMouseTracking(!wallpaper)
-        if wallpaper { w.orderFront(nil) } else {
+        if wallpaper { w.orderFront(nil); watchMiddle(of: screen, above: w) } else {
             w.makeKeyAndOrderFront(nil)
             NSApp.activate()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { if self.window === w { w.toggleFullScreen(nil) } }
@@ -215,11 +219,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         DispatchQueue.main.async { self.openWindow() }
     }
 
+    /// A maximised window leaves the menu bar strip, and often the Dock, uncovered, so macOS still calls the wallpaper visible.
+    /// This empty window sits over the rest of it; once macOS says it is hidden, only edges are left showing.
+    private func watchMiddle(of screen: NSScreen, above w: NSWindow) {
+        let s = NSWindow(contentRect: middle(of: screen), styleMask: [.borderless], backing: .buffered, defer: false)
+        s.isReleasedWhenClosed = false
+        s.isOpaque = false
+        s.backgroundColor = .clear
+        s.hasShadow = false
+        s.ignoresMouseEvents = true
+        s.level = w.level
+        s.collectionBehavior = w.collectionBehavior
+        s.delegate = self
+        s.setFrame(middle(of: screen), display: true)
+        s.order(.above, relativeTo: w.windowNumber)
+        sentinel = s
+    }
+    /// Inset past rounded window corners and the gaps left by tiled windows.
+    private func middle(of screen: NSScreen) -> NSRect { screen.visibleFrame.insetBy(dx: 40, dy: 40) }
+
     /// Stop drawing entirely while something covers the scene.
     func windowDidChangeOcclusionState(_ n: Notification) { applyRendering() }
     /// Also fires for menu bar and Dock changes, including our own full screen, so only react to a real move.
     @objc private func screensChanged() {
         if let screen, screen.localizedName != placedOn?.name || screen.frame != placedOn?.frame { openWindow() }
+        else if let screen { sentinel?.setFrame(middle(of: screen), display: false) }
     }
 
     /// SceneKit picks an even split of the refresh rate, so 60 would become 100 on a 100 Hz display.
@@ -232,7 +256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     /// Waits a moment after the last change so caption and light fades can finish.
     private func rest() { if !idle, controls.playback.status != .playing, Date().timeIntervalSince(wokeAt) > 5 { idle = true; applyRendering() } }
     private func applyRendering() {
-        let on = !idle && (window?.occlusionState.contains(.visible) ?? false)
+        let on = !idle && ((sentinel ?? window)?.occlusionState.contains(.visible) ?? false)
         view?.isPlaying = on
         spotify.closeWatch = on
     }

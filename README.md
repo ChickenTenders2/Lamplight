@@ -10,7 +10,7 @@ A lamplit turntable for your Mac desktop. It plays along with Spotify: the recor
 - **Album art** on the sleeve and record label, with your last few albums piled on the desk
 - **Timed lyrics** on the wall, when the song has them
 - **Leaf shadows** that sway while music plays, or a plain wall if you prefer
-- **Easy on the battery**: it stops drawing when it's covered or the music is paused, and has a Battery Saver mode
+- **Easy on the battery**: it stops drawing when windows cover it (even if the menu bar strip still shows) or the music is paused, and has a Battery Saver mode
 
 ![Lyrics on the wall with a blue album glow](docs/lyrics.jpg)
 
